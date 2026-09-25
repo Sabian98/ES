@@ -1,0 +1,16 @@
+.DS_Store
+._*
+__pycache__/
+*.pyc
+.venv/
+# data and checkpoints are not redistributed
+data/*.csv
+code/seqdance.safetensors
+code/prott5_xl_encoder/
+third_party/
+# run outputs
+code/ft_results*/
+code/local_probe_results/
+code/logs/
+code/jobs/
+figures/pdf/*.png

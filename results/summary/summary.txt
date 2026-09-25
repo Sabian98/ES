@@ -1,0 +1,204 @@
+
+Backbone LR selection (val loss, first seed)
+  B_evo_ft       lr=2e-05  val=0.1232
+  B_evo_ft       lr=5e-05  val=0.1183  ← chosen
+  A_scratch      lr=0.0001  val=0.1454  ← chosen
+  A_scratch      lr=0.0003  val=0.1708
+  K_kestrel      lr=0.0002  val=0.2314
+  K_kestrel      lr=0.0005  val=0.2156  ← chosen
+  K_kestrel      lr=0.001  val=0.2283
+  K_kestrel      lr=0.002  val=0.3573
+
+======================================================================
+R² mean ± SE across seeds
+bender_test  A_scratch      rg=0.983±0.002  ree=0.964±0.003  nu=0.819±0.019  delta=0.756±0.007  a0=0.715±0.068
+bender_test  B_evo_ft       rg=0.983±0.001  ree=0.970±0.004  nu=0.859±0.007  delta=0.784±0.004  a0=0.802±0.035
+bender_test  C_frozen_deep  rg=0.934±0.006  ree=0.911±0.013  nu=0.706±0.021  delta=0.673±0.010  a0=0.558±0.067
+bender_test  D_frozen_random rg=0.897±0.011  ree=0.859±0.015  nu=0.433±0.022  delta=0.539±0.018  a0=0.268±0.041
+bender_test  E_frozen_shallow rg=0.944±0.008  ree=0.917±0.016  nu=0.688±0.020  delta=0.676±0.009  a0=0.536±0.056
+bender_test  F_random_shallow rg=0.912±0.016  ree=0.882±0.017  nu=0.453±0.045  delta=0.533±0.035  a0=0.287±0.050
+bender_test  G_seqdance_deep rg=0.985±0.001  ree=0.972±0.001  nu=0.863±0.012  delta=0.796±0.003  a0=0.842±0.024
+bender_test  H_seqdance_shallow rg=0.986±0.002  ree=0.973±0.001  nu=0.865±0.007  delta=0.787±0.011  a0=0.833±0.011
+bender_test  I_prott5_deep  rg=0.958±0.004  ree=0.928±0.003  nu=0.654±0.017  delta=0.605±0.018  a0=0.541±0.055
+bender_test  J_prott5_shallow rg=0.969±0.001  ree=0.943±0.007  nu=0.659±0.048  delta=0.655±0.024  a0=0.514±0.083
+bender_test  K_kestrel      rg=0.984±0.001  ree=0.965±0.003  nu=0.816±0.006  delta=0.754±0.007  a0=0.771±0.015
+bender_test  L_geograph_deep rg=0.987±0.002  ree=0.976±0.004  nu=0.893±0.003  delta=0.828±0.002  a0=0.897±0.016
+bender_test  M_geograph_shallow rg=0.988±0.001  ree=0.977±0.002  nu=0.877±0.010  delta=0.808±0.009  a0=0.855±0.026
+bender_test  N_idp150_deep  rg=0.959±0.003  ree=0.940±0.007  nu=0.754±0.023  delta=0.697±0.008  a0=0.664±0.065
+bender_test  O_idp150_shallow rg=0.946±0.003  ree=0.919±0.005  nu=0.692±0.018  delta=0.678±0.007  a0=0.558±0.055
+ood_viruses  A_scratch      rg=0.974±0.009  ree=0.963±0.009  nu=0.907±0.004  delta=0.863±0.001  a0=0.890±0.017
+ood_viruses  B_evo_ft       rg=0.972±0.006  ree=0.963±0.005  nu=0.918±0.004  delta=0.880±0.003  a0=0.880±0.008
+ood_viruses  C_frozen_deep  rg=0.916±0.006  ree=0.908±0.006  nu=0.840±0.013  delta=0.799±0.017  a0=0.762±0.021
+ood_viruses  D_frozen_random rg=0.841±0.021  ree=0.808±0.024  nu=0.591±0.014  delta=0.697±0.007  a0=0.326±0.032
+ood_viruses  E_frozen_shallow rg=0.926±0.002  ree=0.904±0.004  nu=0.798±0.013  delta=0.788±0.009  a0=0.683±0.033
+ood_viruses  F_random_shallow rg=0.864±0.012  ree=0.820±0.013  nu=0.565±0.002  delta=0.685±0.003  a0=0.298±0.002
+ood_viruses  G_seqdance_deep rg=0.983±0.001  ree=0.973±0.003  nu=0.925±0.004  delta=0.885±0.001  a0=0.913±0.017
+ood_viruses  H_seqdance_shallow rg=0.983±0.001  ree=0.975±0.002  nu=0.921±0.001  delta=0.871±0.002  a0=0.907±0.017
+ood_viruses  I_prott5_deep  rg=0.909±0.012  ree=0.891±0.012  nu=0.791±0.007  delta=0.749±0.010  a0=0.781±0.014
+ood_viruses  J_prott5_shallow rg=0.936±0.002  ree=0.919±0.003  nu=0.771±0.004  delta=0.757±0.007  a0=0.661±0.015
+ood_viruses  K_kestrel      rg=0.972±0.001  ree=0.951±0.002  nu=0.900±0.006  delta=0.866±0.005  a0=0.886±0.017
+ood_viruses  L_geograph_deep rg=0.987±0.001  ree=0.975±0.001  nu=0.928±0.003  delta=0.902±0.003  a0=0.904±0.021
+ood_viruses  M_geograph_shallow rg=0.986±0.001  ree=0.977±0.001  nu=0.933±0.003  delta=0.900±0.003  a0=0.920±0.015
+ood_viruses  N_idp150_deep  rg=0.952±0.005  ree=0.939±0.007  nu=0.873±0.004  delta=0.830±0.004  a0=0.853±0.018
+ood_viruses  O_idp150_shallow rg=0.946±0.006  ree=0.926±0.006  nu=0.809±0.001  delta=0.798±0.004  a0=0.690±0.004
+
+OOD ΔR² (B_evo_ft − A_scratch), paired bootstrap 95% CI
+  rg     -0.002 [-0.010, +0.008]  (n_seeds=3)
+  ree    +0.000 [-0.007, +0.010]  (n_seeds=3)
+  nu     +0.011 [+0.002, +0.020]  (n_seeds=3)
+  delta  +0.017 [+0.008, +0.027]  (n_seeds=3)
+  a0     -0.010 [-0.029, +0.014]  (n_seeds=3)
+
+OOD ΔR² (B_evo_ft − C_frozen_deep), paired bootstrap 95% CI
+  rg     +0.056 [+0.046, +0.067]  (n_seeds=3)
+  ree    +0.055 [+0.044, +0.067]  (n_seeds=3)
+  nu     +0.078 [+0.056, +0.102]  (n_seeds=3)
+  delta  +0.081 [+0.062, +0.102]  (n_seeds=3)
+  a0     +0.119 [+0.085, +0.157]  (n_seeds=3)
+
+OOD ΔR² (C_frozen_deep − A_scratch), paired bootstrap 95% CI
+  rg     -0.058 [-0.070, -0.045]  (n_seeds=3)
+  ree    -0.055 [-0.067, -0.042]  (n_seeds=3)
+  nu     -0.067 [-0.091, -0.044]  (n_seeds=3)
+  delta  -0.064 [-0.084, -0.045]  (n_seeds=3)
+  a0     -0.129 [-0.157, -0.100]  (n_seeds=3)
+
+OOD ΔR² (C_frozen_deep − D_frozen_random), paired bootstrap 95% CI
+  rg     +0.075 [+0.053, +0.103]  (n_seeds=3)
+  ree    +0.100 [+0.073, +0.136]  (n_seeds=3)
+  nu     +0.249 [+0.202, +0.290]  (n_seeds=3)
+  delta  +0.102 [+0.070, +0.135]  (n_seeds=3)
+  a0     +0.436 [+0.395, +0.469]  (n_seeds=3)
+
+OOD ΔR² (E_frozen_shallow − F_random_shallow), paired bootstrap 95% CI
+  rg     +0.062 [+0.045, +0.082]  (n_seeds=3)
+  ree    +0.084 [+0.055, +0.118]  (n_seeds=3)
+  nu     +0.233 [+0.180, +0.280]  (n_seeds=3)
+  delta  +0.103 [+0.068, +0.135]  (n_seeds=3)
+  a0     +0.385 [+0.318, +0.431]  (n_seeds=3)
+
+OOD ΔR² (C_frozen_deep − E_frozen_shallow), paired bootstrap 95% CI
+  rg     -0.010 [-0.022, -0.000]  (n_seeds=3)
+  ree    +0.004 [-0.012, +0.021]  (n_seeds=3)
+  nu     +0.042 [+0.015, +0.068]  (n_seeds=3)
+  delta  +0.011 [-0.009, +0.031]  (n_seeds=3)
+  a0     +0.079 [+0.038, +0.127]  (n_seeds=3)
+
+OOD ΔR² (A_scratch − K_kestrel), paired bootstrap 95% CI
+  rg     +0.002 [-0.011, +0.015]  (n_seeds=3)
+  ree    +0.012 [-0.002, +0.028]  (n_seeds=3)
+  nu     +0.007 [-0.003, +0.017]  (n_seeds=3)
+  delta  -0.003 [-0.014, +0.007]  (n_seeds=3)
+  a0     +0.004 [-0.018, +0.026]  (n_seeds=3)
+
+OOD ΔR² (E_frozen_shallow − K_kestrel), paired bootstrap 95% CI
+  rg     -0.046 [-0.059, -0.032]  (n_seeds=3)
+  ree    -0.047 [-0.060, -0.034]  (n_seeds=3)
+  nu     -0.102 [-0.131, -0.074]  (n_seeds=3)
+  delta  -0.078 [-0.099, -0.057]  (n_seeds=3)
+  a0     -0.203 [-0.251, -0.171]  (n_seeds=3)
+
+OOD ΔR² (G_seqdance_deep − C_frozen_deep), paired bootstrap 95% CI
+  rg     +0.067 [+0.058, +0.078]  (n_seeds=3)
+  ree    +0.065 [+0.054, +0.077]  (n_seeds=3)
+  nu     +0.085 [+0.065, +0.108]  (n_seeds=3)
+  delta  +0.086 [+0.069, +0.106]  (n_seeds=3)
+  a0     +0.151 [+0.127, +0.173]  (n_seeds=3)
+
+OOD ΔR² (H_seqdance_shallow − E_frozen_shallow), paired bootstrap 95% CI
+  rg     +0.056 [+0.046, +0.067]  (n_seeds=3)
+  ree    +0.071 [+0.054, +0.087]  (n_seeds=3)
+  nu     +0.123 [+0.099, +0.149]  (n_seeds=3)
+  delta  +0.083 [+0.064, +0.103]  (n_seeds=3)
+  a0     +0.225 [+0.183, +0.274]  (n_seeds=3)
+
+OOD ΔR² (G_seqdance_deep − H_seqdance_shallow), paired bootstrap 95% CI
+  rg     +0.001 [-0.002, +0.003]  (n_seeds=3)
+  ree    -0.002 [-0.006, +0.001]  (n_seeds=3)
+  nu     +0.004 [-0.004, +0.013]  (n_seeds=3)
+  delta  +0.014 [+0.005, +0.024]  (n_seeds=3)
+  a0     +0.006 [-0.007, +0.021]  (n_seeds=3)
+
+OOD ΔR² (I_prott5_deep − J_prott5_shallow), paired bootstrap 95% CI
+  rg     -0.027 [-0.042, -0.012]  (n_seeds=3)
+  ree    -0.028 [-0.045, -0.012]  (n_seeds=3)
+  nu     +0.020 [-0.005, +0.046]  (n_seeds=3)
+  delta  -0.009 [-0.035, +0.017]  (n_seeds=3)
+  a0     +0.120 [+0.086, +0.154]  (n_seeds=3)
+
+OOD ΔR² (C_frozen_deep − I_prott5_deep), paired bootstrap 95% CI
+  rg     +0.007 [-0.006, +0.020]  (n_seeds=3)
+  ree    +0.017 [+0.003, +0.032]  (n_seeds=3)
+  nu     +0.049 [+0.021, +0.081]  (n_seeds=3)
+  delta  +0.051 [+0.025, +0.078]  (n_seeds=3)
+  a0     -0.020 [-0.054, +0.027]  (n_seeds=3)
+
+OOD ΔR² (G_seqdance_deep − I_prott5_deep), paired bootstrap 95% CI
+  rg     +0.074 [+0.061, +0.088]  (n_seeds=3)
+  ree    +0.082 [+0.068, +0.098]  (n_seeds=3)
+  nu     +0.134 [+0.112, +0.161]  (n_seeds=3)
+  delta  +0.137 [+0.114, +0.163]  (n_seeds=3)
+  a0     +0.132 [+0.106, +0.168]  (n_seeds=3)
+
+OOD ΔR² (L_geograph_deep − M_geograph_shallow), paired bootstrap 95% CI
+  rg     +0.001 [-0.002, +0.004]  (n_seeds=3)
+  ree    -0.002 [-0.005, +0.000]  (n_seeds=3)
+  nu     -0.005 [-0.012, +0.002]  (n_seeds=3)
+  delta  +0.002 [-0.003, +0.008]  (n_seeds=3)
+  a0     -0.016 [-0.029, -0.002]  (n_seeds=3)
+
+OOD ΔR² (L_geograph_deep − C_frozen_deep), paired bootstrap 95% CI
+  rg     +0.071 [+0.061, +0.081]  (n_seeds=3)
+  ree    +0.067 [+0.055, +0.079]  (n_seeds=3)
+  nu     +0.088 [+0.069, +0.110]  (n_seeds=3)
+  delta  +0.103 [+0.084, +0.124]  (n_seeds=3)
+  a0     +0.142 [+0.115, +0.172]  (n_seeds=3)
+
+OOD ΔR² (L_geograph_deep − G_seqdance_deep), paired bootstrap 95% CI
+  rg     +0.004 [-0.001, +0.007]  (n_seeds=3)
+  ree    +0.002 [-0.003, +0.007]  (n_seeds=3)
+  nu     +0.003 [-0.005, +0.012]  (n_seeds=3)
+  delta  +0.017 [+0.007, +0.028]  (n_seeds=3)
+  a0     -0.009 [-0.025, +0.011]  (n_seeds=3)
+
+OOD ΔR² (N_idp150_deep − C_frozen_deep), paired bootstrap 95% CI
+  rg     +0.036 [+0.026, +0.046]  (n_seeds=3)
+  ree    +0.031 [+0.020, +0.042]  (n_seeds=3)
+  nu     +0.033 [+0.013, +0.051]  (n_seeds=3)
+  delta  +0.031 [+0.013, +0.051]  (n_seeds=3)
+  a0     +0.091 [+0.035, +0.131]  (n_seeds=3)
+
+OOD ΔR² (O_idp150_shallow − E_frozen_shallow), paired bootstrap 95% CI
+  rg     +0.020 [+0.007, +0.031]  (n_seeds=3)
+  ree    +0.022 [+0.003, +0.040]  (n_seeds=3)
+  nu     +0.010 [-0.012, +0.032]  (n_seeds=3)
+  delta  +0.010 [-0.007, +0.026]  (n_seeds=3)
+  a0     +0.007 [-0.025, +0.044]  (n_seeds=3)
+
+OOD ΔR² (N_idp150_deep − O_idp150_shallow), paired bootstrap 95% CI
+  rg     +0.006 [-0.002, +0.015]  (n_seeds=3)
+  ree    +0.013 [+0.003, +0.026]  (n_seeds=3)
+  nu     +0.064 [+0.046, +0.082]  (n_seeds=3)
+  delta  +0.033 [+0.015, +0.050]  (n_seeds=3)
+  a0     +0.162 [+0.111, +0.209]  (n_seeds=3)
+
+OOD ΔR² (N_idp150_deep − K_kestrel), paired bootstrap 95% CI
+  rg     -0.021 [-0.031, -0.007]  (n_seeds=3)
+  ree    -0.012 [-0.025, +0.006]  (n_seeds=3)
+  nu     -0.027 [-0.051, -0.005]  (n_seeds=3)
+  delta  -0.036 [-0.055, -0.017]  (n_seeds=3)
+  a0     -0.034 [-0.093, +0.013]  (n_seeds=3)
+
+OOD ΔR² (L_geograph_deep − N_idp150_deep), paired bootstrap 95% CI
+  rg     +0.035 [+0.029, +0.042]  (n_seeds=3)
+  ree    +0.035 [+0.027, +0.045]  (n_seeds=3)
+  nu     +0.055 [+0.038, +0.074]  (n_seeds=3)
+  delta  +0.072 [+0.055, +0.090]  (n_seeds=3)
+  a0     +0.051 [+0.006, +0.116]  (n_seeds=3)
+
+OOD ΔR² (N_idp150_deep − I_prott5_deep), paired bootstrap 95% CI
+  rg     +0.043 [+0.030, +0.056]  (n_seeds=3)
+  ree    +0.048 [+0.033, +0.065]  (n_seeds=3)
+  nu     +0.082 [+0.056, +0.111]  (n_seeds=3)
+  delta  +0.082 [+0.057, +0.109]  (n_seeds=3)
+  a0     +0.071 [+0.016, +0.113]  (n_seeds=3)
