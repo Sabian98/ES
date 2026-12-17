@@ -172,7 +172,6 @@ in `code/` keep the commands above working and add the arms, evaluation sets and
 | Probe analyses | `code/kappa_decoding_preds.py`, `code/charge_from_logp.py` | per-sequence decoding of patterning, charge descriptors from log-likelihood |
 | Figures and tables | `figures_journal/make_figures.py`, `make_si_figures.py` | main figures 1 to 6 and supporting figures S1 to S5 |
 | | `figures_journal/make_si_tables.py`, `make_tableS_reference.py` | supporting tables S1 to S11 |
-| | `figures_journal/make_toc_e.py` | table-of-contents graphic |
 
 Scripts in `code/` that read the authors' storage carry path constants such as `/path/to/ES_results`,
 `/path/to/BENDER_BIO` and `/path/to/saxs_benchmark` near the top, and these need editing before a run. The scripts in
