@@ -180,12 +180,11 @@ Scripts in `code/` that read the authors' storage carry path constants such as `
 
 `results_journal/` holds the result files of the journal version in the layout the figure scripts expect. It has the R²
 of every arm, seed and split (`all_results.csv`, `results_*.csv`), the per-sequence predictions on the held-out viral
-sequences, the SAXS benchmark and the shuffle set (`preds_*_ood_viruses.csv`, `preds_*_saxs_eval_63.csv`,
-`preds_*_shuffle_eval.csv`), the SAXS benchmark table (`saxs_eval_63.csv`), the shuffle set with its scores
+sequences, the BENDER test splits, the SAXS benchmark and the shuffle set (`preds_*_ood_viruses.csv`,
+`preds_*_bender_test.csv`, `preds_*_saxs_eval_63.csv`, `preds_*_shuffle_eval.csv`), the SAXS benchmark table (`saxs_eval_63.csv`), the shuffle set with its scores
 (`shuffle_test/`), the probe analyses, the ProteinGym scores, the ATLAS table, the BioEmu radii of gyration and the source
-data of the figures. The BENDER table, the Mpipi-Recharged label table and the predictions on the BENDER test splits
-(`preds_*_bender_test.csv`) are not included. `figures_journal/make_tableS_reference.py` runs from this repository alone,
-and the other figure and table scripts also need those files.
+data of the figures. The BENDER table and the Mpipi-Recharged label table are not included, and the main figures read them from `data/`.
+The supporting tables S1 to S11 and supporting figures S1 to S5 regenerate from this repository alone.
 
 ## Licence
 
