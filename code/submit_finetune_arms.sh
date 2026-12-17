@@ -5,7 +5,7 @@
 # Pretraining ablation on BENDER (finetune_arms.py), IDP-ESM2-8M architecture:
 #   A_scratch     random init, trained end-to-end
 #   B_evo_ft      IDP-ESM2-8M weights, trained end-to-end
-#   C_frozen_deep IDP-ESM2-8M weights frozen, DeepGeoHead probe
+#   C_frozen_deep IDP-ESM2-8M weights frozen, DeepGeoHead probe (App. J)
 #
 # One GPU job per training run, so independent runs go in parallel:
 #   A, B : one job per candidate backbone LR on the first seed, then one job
@@ -43,8 +43,7 @@
 # (5e-4 is KESTREL's rate selected on the geometric run; KESTREL trains all ten targets
 # jointly, so the selection carries over). Network results go to ft_results_network/.
 # N_idp150_* need InstaDeepAI/IDP-ESM2-150M in the Hugging Face cache (prefetched below,
-# or copy ~/.cache/huggingface/hub/models--InstaDeepAI--IDP-ESM2-150M from another machine
-# with rsync -L, since the cache stores snapshot files as symlinks).
+# or copy ~/.cache/huggingface/hub/models--InstaDeepAI--IDP-ESM2-150M from another machine).
 # =============================================================================
 
 set -euo pipefail
@@ -60,6 +59,8 @@ MEM=""                                   # GPU-job memory; empty = 16G, or 48G f
 SKIP_PREFETCH=0
 TARGET_SET="geometric"                   # geometric | network
 FIXED_LR=""                              # if set, non-frozen arms skip LR selection
+EXTRA_EVAL=""                            # optional prediction-only CSV(s), space-separated (e.g. saxs_eval_63.csv)
+SUBSAMPLE_TRAIN=""                       # optional: keep N training sequences per seed
 
 SCRIPT_DIR="$(dirname "$(realpath "$0")")"
 SCRIPT="$SCRIPT_DIR/finetune_arms.py"
@@ -80,14 +81,26 @@ while [[ $# -gt 0 ]]; do
         --fixed-lr)   FIXED_LR="$2";   shift 2 ;;
         --out)        OUT_DIR="$2";    shift 2 ;;
         --env)        ENV_SETUP="$2";  shift 2 ;;
+        --extra-eval) EXTRA_EVAL="$2"; shift 2 ;;
+        --subsample-train) SUBSAMPLE_TRAIN="$2"; shift 2 ;;
         *) echo "Unknown arg: $1"; exit 1 ;;
     esac
 done
 
 [[ -f "$DATA" ]] || { echo "Data file not found: $DATA (set DATA or pass --data)"; exit 1; }
-[[ "$TARGET_SET" == "geometric" || "$TARGET_SET" == "network" ]] || { echo "--target-set must be geometric or network"; exit 1; }
+EXTRA_ARG=""
+if [[ -n "$EXTRA_EVAL" ]]; then                 # one or more CSVs, separated by spaces (paths without spaces)
+    EXTRA_ARG="--extra_eval"
+    for f in $EXTRA_EVAL; do
+        [[ -f "$f" ]] || { echo "Extra eval file not found: $f"; exit 1; }
+        EXTRA_ARG="${EXTRA_ARG} \"${f}\""
+    done
+fi
+[[ -n "$SUBSAMPLE_TRAIN" ]] && EXTRA_ARG="${EXTRA_ARG} --subsample_train ${SUBSAMPLE_TRAIN}"
+[[ "$TARGET_SET" == "geometric" || "$TARGET_SET" == "network" || "$TARGET_SET" == "atlas" ]] || { echo "--target-set must be geometric, network or atlas"; exit 1; }
 if [[ -z "$OUT_DIR" ]]; then
     if [[ "$TARGET_SET" == "network" ]]; then OUT_DIR="$SCRIPT_DIR/ft_results_network"
+    elif [[ "$TARGET_SET" == "atlas" ]]; then OUT_DIR="$SCRIPT_DIR/ft_results_atlas"
     else OUT_DIR="$SCRIPT_DIR/ft_results"; fi
 fi
 for f in idp_esm2_virus.py run_deep_geohead.py kestrel_ood_virus.py; do
@@ -121,6 +134,8 @@ needed = [("facebook/esm2_t6_8M_UR50D", ["*.json", "*.txt"]),        # tokenizer
           ("InstaDeepAI/IDP-ESM2-8M",   ["*.json", "*.safetensors"])]
 if "seqdance" in arms:
     needed.append(("facebook/esm2_t12_35M_UR50D", ["config.json"]))
+if "esm2_" in arms:      # general ESM2-8M arms (P, Q) need the full weights
+    needed.append(("facebook/esm2_t6_8M_UR50D", ["*.json", "*.txt", "*.safetensors", "*.bin"]))
 if "idp150" in arms:
     needed.append(("InstaDeepAI/IDP-ESM2-150M", ["*.json", "*.safetensors"]))
 if "prott5" in arms:
@@ -178,6 +193,7 @@ python "${SCRIPT}" \\
     --target_set ${TARGET_SET} \\
     --device cuda \\
     --skip_summary \\
+    ${EXTRA_ARG} \\
     \${LR_ARG[@]+"\${LR_ARG[@]}"}
 EOF
 }

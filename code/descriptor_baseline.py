@@ -1,9 +1,9 @@
 """
 descriptor_baseline.py — hand-crafted sequence-descriptor baseline under the matched protocol.
 
-A CIDER-style descriptor baseline computed on the same data, filter, cluster
+Recomputes the preprint's CIDER baseline (old Appendix K) on the same data, filter, cluster
 split, seeds and regressors as local_probes.py, so it is directly comparable to the log p
-baseline and to the arms in results/.
+baseline and to the arms in ft_results/.
 
   Feature sets
     composition+length   20 amino-acid fractions + length
@@ -13,7 +13,7 @@ baseline and to the arms in results/.
   The difference between the last two sets is what charge / hydropathy patterning adds.
   Regressors: RidgeCV and histogram gradient-boosted trees (early stopping on validation).
 
-  python descriptor_baseline.py --bender ../data/BENDER_BIO.csv --out local_probe_results/ \
+  python descriptor_baseline.py --bender BENDER_BIO.csv --out local_probe_results/ \
       --seeds 42 67 93
 
 Writes descriptor_baseline.csv (seed, features, model, target, r2_test, r2_ood).
@@ -52,7 +52,10 @@ def run(bender_csv, out_dir, seeds):
     df = load_data(bender_csv)
     df["abs_NCPR"] = df["NCPR"].abs()
     df["length"] = df["sequence"].str.len()
-    assert df[SCALARS].notna().all().all(), "missing descriptor values"
+    # kappa is undefined (NaN) for the few sequences without both charge types; these are
+    # filled with the training-set median of each seed below, so ridge can use the descriptors
+    assert df[[c for c in SCALARS if c != "kappa"]].notna().all().all(), "missing descriptor values"
+    print(f"kappa undefined for {int(df['kappa'].isna().sum())} sequences (filled per seed)")
     ood = df[df["kingdom"] == "Viruses"].reset_index(drop=True)
     non_ood = df[df["kingdom"] != "Viruses"]
 
@@ -60,6 +63,8 @@ def run(bender_csv, out_dir, seeds):
     for seed in seeds:
         tr, va, te = make_splits(non_ood, seed=seed)
         parts = {"train": tr, "val": va, "test": te, "ood": ood}
+        k_fill = tr["kappa"].median()
+        parts = {k: d.assign(kappa=d["kappa"].fillna(k_fill)) for k, d in parts.items()}
         print(f"seed {seed}: {len(tr)} / {len(va)} / {len(te)}  OOD {len(ood)}")
         for kind in FEATURE_SETS:
             X = {k: features(d, kind) for k, d in parts.items()}

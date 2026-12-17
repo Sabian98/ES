@@ -1,8 +1,5 @@
 """
-idp_esm2_virus.py
-
-Frozen IDP-ESM2 embeddings (mean-pooled) with a GeoHead probe on BENDER; also provides
-the data loading, cluster-aware split and GeoHead used by finetune_arms.py.
+run_idp_esm2_on_bender.py
 
 ## Usage
 
@@ -10,8 +7,8 @@ the data loading, cluster-aware split and GeoHead used by finetune_arms.py.
 # install dependencies first:
 pip install transformers huggingface_hub torch pandas numpy tqdm
 
-python idp_esm2_virus.py \
-   --bender    ../data/BENDER_BIO.csv \
+python run_idp_esm2_on_bender.py \
+   --bender    merged.csv \
    --out       idp_esm2_results/ \
    --models    8M 150M
 ```

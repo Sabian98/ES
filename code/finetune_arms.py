@@ -8,18 +8,19 @@ the backbone is trained.
   A_scratch     : random init, backbone + GeoHead trained end-to-end
   B_evo_ft      : IDP-ESM2-8M weights, backbone + GeoHead trained end-to-end
   C_frozen_deep : IDP-ESM2-8M weights, frozen; DeepGeoHead probe
-                  (position-aware pooling + 4×512 residual MLP)
+                  (position-aware pooling + 4×512 residual MLP, App. J)
   D_frozen_random: random-init weights (re-drawn per seed), frozen; same
                   DeepGeoHead probe as C (C − D = what pretraining puts in
                   the frozen representation)
-  E_frozen_shallow / F_random_shallow: as C / D but with the shallow
+  E_frozen_shallow / F_random_shallow: as C / D but with the paper's shallow
                   probe (mean pool + GeoHead, idp_esm2_virus.py settings),
                   to test whether the target-specific gap is a probe effect
   G_seqdance_deep / H_seqdance_shallow: frozen SeqDance-35M (ESM2-35M
                   architecture pretrained on MD/IDRome dynamics) with the
                   deep / shallow probe, loaded strictly from --seqdance
-  I_prott5_deep / J_prott5_shallow: frozen ProtT5-XL (UniRef50) encoder with the
-                  deep / shallow probe (fp32, space-separated residues)
+  I_prott5_deep / J_prott5_shallow: frozen ProtT5-XL (UniRef50) with the
+                  deep / shallow probe; loading and tokenisation as in
+                  run_prott5_geohead_on_bender.py
   L_geograph_deep / M_geograph_shallow: frozen GeoGraph (InstaDeepAI/GeoGraph, trained
                   on Human-IDRome CALVADOS-2 ensembles to predict geometric and
                   contact-graph descriptors) with the deep / shallow probe
@@ -28,9 +29,9 @@ the backbone is trained.
                   shallow probe, loaded with a strict check on every weight
   K_kestrel     : KESTREL from kestrel_ood_virus.py (one-hot transformer +
                   kingdom embedding, 10-target loss, batch 256, its own
-                  training loop), with its LR picked like A/B's. It uses the
-                  same ≤256 aa data and split as the other arms, so no
-                  sequence is truncated.
+                  training loop), with its LR picked like A/B's. Unlike the
+                  paper's run it uses the same ≤256 aa data and split as the
+                  other arms, so no sequence is truncated.
 
 GeoHead and the split logic come from idp_esm2_virus.py, DeepGeoHead and its
 training settings from run_deep_geohead.py, so each head is the one used in
@@ -39,17 +40,17 @@ sets both the split and the initialisation.
 
 A, B and K pick their LR on validation loss using the first seed
 (candidates in ARMS), then keep it for the remaining seeds; the choice is
-written to lr_sweep_<arm>.csv. C and D use the run_deep_geohead.py probe settings unchanged; E and F use the
+written to lr_sweep_<arm>.csv. C and D use the App. J probe settings unchanged; E and F use the
 idp_esm2_virus.py GeoHead settings unchanged.
 
---split cluster (default) uses the cluster-aware split (idp_esm2_virus.make_splits)
-when cluster_id is present; --split random reproduces run_deep_geohead.py's split.
+--split cluster (default) uses the cluster-aware split from idp_esm.py when
+cluster_id is present; --split random reproduces run_deep_geohead.py's split.
 
 ## Usage
 
 ```
 # everything in one process (local runs)
-python finetune_arms.py --bender ../data/BENDER_BIO.csv --out ft_results/ \
+python finetune_arms.py --bender BENDER_BIO.csv --out ft_results/ \
     --arms A_scratch B_evo_ft C_frozen_deep --seeds 42 67 93
 
 # one job per run (HPC; see submit_finetune_arms.sh)
@@ -116,7 +117,7 @@ GEOGRAPH_DIR  = os.environ.get("GEOGRAPH_DIR", os.path.join(
 GEOGRAPH_CKPT = os.path.join(GEOGRAPH_DIR, "model.ckpt")
 GEOGRAPH_SRC  = os.path.join(GEOGRAPH_DIR, "geograph_repo", "src")
 
-# ProtT5: fp32 encoder, space-separated residues. A local
+# ProtT5: as run_prott5_geohead_on_bender.py (fp32 encoder, spaced residues). A local
 # safetensors copy made by convert_prott5_safetensors.py is used when present, since
 # transformers refuses the Hub's pytorch_model.bin with torch < 2.6.
 PROTT5_HF_ID       = "Rostlab/prot_t5_xl_uniref50"
@@ -152,7 +153,16 @@ ARMS = {
                            "backbone_lrs": [None]},
     "O_idp150_shallow":   {"init": "frozen", "backbone": "idp_esm2_150m",
                            "backbone_lrs": [None], "probe": "shallow"},
-    # for KESTREL the candidates are the model LR (kestrel_ood_virus.py default 5e-4)
+    # general (UniRef50) ESM2-8M, same architecture as IDP-ESM2-8M: on folded proteins the
+    # IDR-pretrained model is out of domain, so this is the fair evolutionary encoder there
+    "P_esm2_deep":        {"init": "frozen", "backbone": "esm2_8m",
+                           "backbone_lrs": [None]},
+    "Q_esm2_shallow":     {"init": "frozen", "backbone": "esm2_8m",
+                           "backbone_lrs": [None], "probe": "shallow"},
+    # pooling-vs-capacity 2×2 on frozen IDP-ESM2-8M (with C and E)
+    "R_attn_shallow":     {"init": "frozen", "backbone_lrs": [None], "probe": "attn_shallow"},
+    "S_mean_deep":        {"init": "frozen", "backbone_lrs": [None], "probe": "mean_deep"},
+    # for KESTREL the candidates are the model LR (paper default 5e-4)
     "K_kestrel":        {"init": "kestrel", "backbone_lrs": [2e-4, 5e-4, 1e-3, 2e-3]},
 }
 
@@ -169,7 +179,7 @@ DEEP_WD    = 1e-4
 SHALLOW_WD = 1e-4
 
 # KESTREL (K): kestrel_ood_virus.py defaults
-KESTREL_BATCH    = 256
+KESTREL_BATCH    = int(os.environ.get("KESTREL_BATCH", 256))   # paper: 256
 KESTREL_EPOCHS   = 100
 KESTREL_PATIENCE = 15
 KESTREL_WORKERS  = int(os.environ.get("KESTREL_WORKERS", 4))   # 0 on macOS: spawned workers restart every epoch
@@ -198,6 +208,14 @@ COMPARISONS = [("A_scratch", "B_evo_ft"),
                ("C_frozen_deep", "N_idp150_deep"),
                ("E_frozen_shallow", "O_idp150_shallow"),
                ("O_idp150_shallow", "N_idp150_deep"),
+               ("C_frozen_deep", "P_esm2_deep"),
+               ("E_frozen_shallow", "Q_esm2_shallow"),
+               ("Q_esm2_shallow", "P_esm2_deep"),
+               ("K_kestrel", "P_esm2_deep"),
+               ("E_frozen_shallow", "R_attn_shallow"),   # pooling, small head
+               ("S_mean_deep", "C_frozen_deep"),         # pooling, big head
+               ("E_frozen_shallow", "S_mean_deep"),      # capacity, mean pooling
+               ("R_attn_shallow", "C_frozen_deep"),      # capacity, attention pooling
                ("K_kestrel", "N_idp150_deep"),
                ("N_idp150_deep", "L_geograph_deep"),
                ("I_prott5_deep", "N_idp150_deep"),
@@ -211,17 +229,24 @@ COMPARISONS = [("A_scratch", "B_evo_ft"),
 
 GEOMETRIC_TARGETS = list(BENDER_TARGETS)            # rg, ree, nu, delta, a0
 NETWORK_TARGETS   = list(kestrel.GRAPH_TARGETS)     # contact-network descriptors
+# Folded proteins (ATLAS, make_atlas_bender.py): MD flexibility and size, plus
+# secondary-structure fractions as a positive control. Five targets, like the other sets.
+ATLAS_TARGETS     = ["log_rmsf", "rg_nm", "helix_frac", "strand_frac", "coil_frac"]
+TARGET_SET        = "geometric"
 
 
 def use_target_set(name):
     """
-    Switch every arm to the geometric (default) or the contact-network targets. Both sets
-    have five targets, so the probe heads are unchanged; KESTREL always trains on all ten
-    and the matching outputs are read out. The data filter keeps both label sets, so the
-    sequences, split and seeds are identical for either target set.
+    Switch every arm to the geometric (default), contact-network or ATLAS targets. All sets
+    have five targets, so the probe heads are unchanged. On BENDER, KESTREL always trains on
+    all ten and the matching outputs are read out, and the data filter keeps both label sets,
+    so the sequences, split and seeds are identical for either set. On ATLAS, KESTREL trains
+    the five ATLAS targets in its geometric slots (kestrel_frame).
     """
-    global BENDER_TARGETS
-    BENDER_TARGETS = GEOMETRIC_TARGETS if name == "geometric" else NETWORK_TARGETS
+    global BENDER_TARGETS, TARGET_SET
+    TARGET_SET = name
+    BENDER_TARGETS = {"geometric": GEOMETRIC_TARGETS, "network": NETWORK_TARGETS,
+                      "atlas": ATLAS_TARGETS}[name]
 
 
 def load_data(path):
@@ -229,11 +254,39 @@ def load_data(path):
     df = pd.read_csv(path)
     if "a0" not in df.columns and "A0" in df.columns:
         df = df.rename(columns={"A0": "a0"})
-    df = df.dropna(subset=["sequence"] + GEOMETRIC_TARGETS + NETWORK_TARGETS)
+    required = (ATLAS_TARGETS if TARGET_SET == "atlas"
+                else GEOMETRIC_TARGETS + NETWORK_TARGETS)
+    df = df.dropna(subset=["sequence"] + required)
     n_before = len(df)
     df = df[df["sequence"].str.len() <= MAX_SEQ_LEN].reset_index(drop=True)
     print(f"BENDER: {n_before} → {len(df)} sequences (≤{MAX_SEQ_LEN} aa)")
     return df
+
+
+# Extra prediction-only sets (--extra_eval), e.g. the SAXS constructs. Each is (name, df);
+# evaluate_and_save writes preds_<arm>_s<seed>_<name>.csv for them after the usual splits.
+EXTRA_EVAL = []
+
+
+def load_extra(path):
+    """
+    A CSV with at least `sequence` (and `kingdom` for KESTREL; missing → "Unknown").
+    Target columns may be absent or NaN; R² is then reported as NaN and only the
+    predictions matter. Sequences longer than MAX_SEQ_LEN are dropped, not truncated.
+    """
+    df = pd.read_csv(path)
+    if "a0" not in df.columns and "A0" in df.columns:
+        df = df.rename(columns={"A0": "a0"})
+    for c in GEOMETRIC_TARGETS + NETWORK_TARGETS + ATLAS_TARGETS:
+        if c not in df.columns:
+            df[c] = np.nan
+    if "kingdom" not in df.columns:
+        df["kingdom"] = "Unknown"
+    n = len(df)
+    df = df[df["sequence"].str.len() <= MAX_SEQ_LEN].reset_index(drop=True)
+    name = os.path.splitext(os.path.basename(path))[0]
+    print(f"extra eval {name}: {len(df)}/{n} sequences (≤{MAX_SEQ_LEN} aa)")
+    return name, df
 
 
 def norm_stats(train_df):
@@ -326,6 +379,18 @@ def build_backbone(init):
     return AutoModel.from_pretrained(HF_ID, add_pooling_layer=False)
 
 
+def load_esm2_8m():
+    """Frozen general ESM2-8M (facebook/esm2_t6_8M_UR50D), strict check on every weight."""
+    model, info = AutoModel.from_pretrained(TOKENIZER, add_pooling_layer=False,
+                                            output_loading_info=True)
+    params  = dict(model.named_parameters())
+    missing = [k for k in info["missing_keys"] if k in params]
+    if missing:
+        raise RuntimeError(f"ESM2-8M checkpoint is missing weights: {missing[:5]}")
+    print(f"ESM2-8M (UniRef50): loaded all {len(params)} learned tensors")
+    return model
+
+
 def load_idp_esm2_150m():
     """
     Frozen IDP-ESM2-150M backbone. Any learned weight missing from the checkpoint
@@ -366,7 +431,7 @@ def load_seqdance(path):
 
 
 def prep_prott5(seq):
-    """ProtT5 input: rare residues U, Z, O, B mapped to X, residues space-separated."""
+    """As prep_seq in run_prott5_geohead_on_bender.py."""
     return " ".join(re.sub(r"[UZOB]", "X", seq.upper()))
 
 
@@ -425,6 +490,12 @@ def embed_residues_geograph(seqs, device, batch_size=32):
         sys.path.insert(0, GEOGRAPH_SRC)
     from geograph.model.geograph import GeoGraph
     ck    = torch.load(GEOGRAPH_CKPT, map_location="cpu", weights_only=False)
+    # GeoGraph asks for the ESM2-650M tokenizer, which offline HPC nodes may not have cached.
+    # Every ESM-2 size shares one tokenizer (same 33-token vocab.txt and EsmTokenizer config,
+    # checked against the Hub), so use the ESM2-8M one every arm already needs.
+    tok_cfg = ck["hyper_parameters"]["cfg"]["tokenizer"]
+    if tok_cfg["model_name"].startswith("facebook/esm2_"):
+        tok_cfg["model_name"] = TOKENIZER
     model = GeoGraph(**ck["hyper_parameters"])
     model.load_state_dict(ck["state_dict"], strict=True)
     model = model.to(device).eval()
@@ -476,6 +547,39 @@ class MeanPoolGeoHead(nn.Module):
 
     def n_params(self):
         return self.head.n_params()
+
+
+# Pooling-vs-capacity 2×2 control. The deep probe (DeepGeoHead) changes pooling
+# (attention vs mean) and capacity (2.3M vs 42k parameters) at once; these two heads each
+# change only one of the two:
+#   E  mean pool + small head      (MeanPoolGeoHead)   R  attention pool + small head (new)
+#   S  mean pool + big head (new)                      C  attention pool + big head (DeepGeoHead)
+class AttnPoolGeoHead(nn.Module):
+    """DeepGeoHead's attention pooling → the shallow GeoHead (same head as MeanPoolGeoHead)."""
+    def __init__(self, hidden_dim):
+        super().__init__()
+        self.attn_q = nn.Linear(hidden_dim, 1, bias=False)
+        self.head   = GeoHead(hidden_dim)
+
+    def forward(self, x, mask):
+        scores  = self.attn_q(x).squeeze(-1).masked_fill(mask == 0, -1e9)
+        weights = torch.softmax(scores, dim=-1)
+        return self.head((weights.unsqueeze(-1) * x).sum(1))
+
+    def n_params(self):
+        return sum(p.numel() for p in self.parameters() if p.requires_grad)
+
+
+class MeanPoolDeepHead(DeepGeoHead):
+    """DeepGeoHead's 4×512 residual MLP on mean-pooled embeddings (no attention pooling)."""
+    def __init__(self, hidden_dim, n_out=None):
+        super().__init__(hidden_dim, n_out=n_out or len(BENDER_TARGETS))
+        del self.attn_q
+
+    def forward(self, x, mask):
+        m = mask.unsqueeze(-1)
+        h = self.proj_in((x * m).sum(1) / m.sum(1).clamp(min=1.0))
+        return self.out(self.blocks(h))
 
 # ─────────────────────────────────────────────
 # TRAIN / PREDICT
@@ -571,9 +675,14 @@ def train_arm(arm, train_df, val_df, tokenizer, device, seed, lr,
                               collate_fn=collate_emb)
         train_dl, val_dl = loader(train_df, True), loader(val_df, False)
         hidden = next(iter(cache.values())).shape[1]
-        if ARMS[arm].get("probe") == "shallow":
-            model, head_lr, wd = MeanPoolGeoHead(hidden), SHALLOW_LR, SHALLOW_WD
+        probe = ARMS[arm].get("probe", "deep")
+        if probe in ("shallow", "attn_shallow"):      # small head: shallow-probe settings
+            head = MeanPoolGeoHead if probe == "shallow" else AttnPoolGeoHead
+            model, head_lr, wd = head(hidden), SHALLOW_LR, SHALLOW_WD
             epochs, patience   = epochs or SHALLOW_EPOCHS, SHALLOW_PATIENCE
+        elif probe == "mean_deep":                    # big head: deep-probe settings
+            model, head_lr, wd = MeanPoolDeepHead(hidden), DEEP_LR, DEEP_WD
+            epochs, patience   = epochs or DEEP_EPOCHS, DEEP_PATIENCE
         else:
             model, head_lr, wd = DeepGeoHead(hidden), DEEP_LR, DEEP_WD
             epochs, patience   = epochs or DEEP_EPOCHS, DEEP_PATIENCE
@@ -582,7 +691,8 @@ def train_arm(arm, train_df, val_df, tokenizer, device, seed, lr,
         sched, per_step = CosineAnnealingLR(opt, T_max=epochs), False
         backbone_name = {"seqdance": "SeqDance-35M", "prott5": "ProtT5-XL",
                          "geograph": "GeoGraph",
-                         "idp_esm2_150m": "IDP-ESM2-150M"}.get(
+                         "idp_esm2_150m": "IDP-ESM2-150M",
+                         "esm2_8m": "ESM2-8M (UniRef50)"}.get(
             ARMS[arm].get("backbone"),
             "IDP-ESM2-8M" if ARMS[arm]["init"] == "frozen" else "random-init ESM2-8M")
         print(f"\nTraining {arm} (seed {seed}) — frozen {backbone_name}, "
@@ -619,13 +729,30 @@ def train_arm(arm, train_df, val_df, tokenizer, device, seed, lr,
 
 
 def kestrel_frame(df):
-    """KESTREL's dataset expects A0 (not a0) and the contact-network targets."""
+    """
+    KESTREL's dataset expects A0 (not a0) and the contact-network targets. On ATLAS the five
+    targets go into its five geometric slots and the network slots stay empty (NaN → 0 after
+    normalisation, so the separate network head only learns a constant).
+    """
     out = df.copy()
+    if TARGET_SET == "atlas":
+        for slot, t in zip(kestrel.GEO_TARGETS, ATLAS_TARGETS):
+            out[slot] = out[t]
+        for c in kestrel.GRAPH_TARGETS:
+            out[c] = np.nan
+        return out
     out["A0"] = out["a0"]
     for c in kestrel.GRAPH_TARGETS:
         if c not in out.columns:
             out[c] = np.nan
     return out
+
+
+def kestrel_readout():
+    """Indices of KESTREL's ten outputs that correspond to BENDER_TARGETS."""
+    if TARGET_SET == "atlas":
+        return list(range(len(ATLAS_TARGETS)))
+    return [kestrel.ALL_TARGETS.index("A0" if t == "a0" else t) for t in BENDER_TARGETS]
 
 
 def train_kestrel(train_df, val_df, device, seed, lr, epochs=None):
@@ -658,7 +785,7 @@ def train_kestrel(train_df, val_df, device, seed, lr, epochs=None):
         shutil.rmtree(tmp, ignore_errors=True)
     best = float(hist["val"].rolling(3, min_periods=1).mean().min())
 
-    idx  = [kestrel.ALL_TARGETS.index("A0" if t == "a0" else t) for t in BENDER_TARGETS]
+    idx  = kestrel_readout()
     mean = stats["mean"].values[idx].astype(np.float32)
     std  = stats["std"].values[idx].astype(np.float32)
 
@@ -669,7 +796,8 @@ def train_kestrel(train_df, val_df, device, seed, lr, epochs=None):
 
 
 def save_preds(df, preds, path):
-    out = df[["sequence"] + (["kingdom"] if "kingdom" in df.columns else [])].copy()
+    keys = [c for c in ["traj_id", "UniProt_ID", "kingdom"] if c in df.columns]
+    out = df[["sequence"] + keys].copy()
     for i, t in enumerate(BENDER_TARGETS):
         out[f"{t}_true"] = df[t].values
         out[f"{t}_pred"] = preds[:, i]
@@ -678,11 +806,14 @@ def save_preds(df, preds, path):
 
 def evaluate_and_save(predict_fn, arm, seed, lr, splits, out_dir):
     rows = []
-    for split, df in splits:
+    for split, df in list(splits) + EXTRA_EVAL:
         preds = predict_fn(df)
-        r2 = r2_scores(torch.tensor(preds),
-                       torch.tensor(df[BENDER_TARGETS].values.astype(np.float32)),
-                       BENDER_TARGETS)
+        if df[BENDER_TARGETS].isna().all().all():      # prediction-only set
+            r2 = {t: float("nan") for t in BENDER_TARGETS}
+        else:
+            r2 = r2_scores(torch.tensor(preds),
+                           torch.tensor(df[BENDER_TARGETS].values.astype(np.float32)),
+                           BENDER_TARGETS)
         save_preds(df, preds, os.path.join(
             out_dir, f"preds_{arm}_s{seed}_{split}.csv"))
         rows.append({"arm": arm, "seed": seed, "backbone_lr": lr,
@@ -719,13 +850,20 @@ def setup(bender_csv, arms, device_str, split):
     print(f"Device: {device}   Split: {split}")
 
     df      = load_data(bender_csv)
-    ood     = df[df["kingdom"] == "Viruses"].reset_index(drop=True)
-    non_ood = df[df["kingdom"] != "Viruses"]
+    # BENDER holds out viruses; a CSV with an is_ood column (ATLAS: held-out folds) uses that
+    is_ood  = (df["is_ood"].astype(str).str.lower() == "true" if "is_ood" in df.columns
+               else df["kingdom"] == "Viruses")
+    ood     = df[is_ood].reset_index(drop=True)
+    non_ood = df[~is_ood]
+    print(f"OOD: {len(ood)}   non-OOD: {len(non_ood)}")
     if split == "random":
         non_ood = non_ood.drop(columns=["cluster_id"], errors="ignore")
     tokenizer = AutoTokenizer.from_pretrained(TOKENIZER)
 
-    seqs, store = df["sequence"].tolist(), {}
+    # frozen arms embed the extra-eval sequences together with BENDER's
+    seqs  = df["sequence"].tolist()
+    seqs += [s for _, e in EXTRA_EVAL for s in e["sequence"].tolist()]
+    store = {}
 
     def cache_for(arm, seed):
         """
@@ -751,6 +889,8 @@ def setup(bender_csv, arms, device_str, split):
                     backbone = load_seqdance(SEQDANCE_CKPT)
                 elif src == "idp_esm2_150m":
                     backbone = load_idp_esm2_150m()
+                elif src == "esm2_8m":
+                    backbone = load_esm2_8m()
                 else:
                     backbone = build_backbone(
                         "pretrained" if init == "frozen" else "random")
@@ -761,6 +901,19 @@ def setup(bender_csv, arms, device_str, split):
         return store[key]
 
     return device, ood, non_ood, tokenizer, cache_for
+
+
+# --subsample_train N: keep N training sequences (seeded), with val/test unchanged. Used for
+# the data-size control: BENDER cut to the size of the ATLAS training split.
+SUBSAMPLE_TRAIN = None
+
+
+def split_data(non_ood, seed):
+    train_df, val_df, test_df = make_splits(non_ood, seed=seed)
+    if SUBSAMPLE_TRAIN and SUBSAMPLE_TRAIN < len(train_df):
+        train_df = train_df.sample(n=SUBSAMPLE_TRAIN, random_state=seed).reset_index(drop=True)
+        print(f"Training set subsampled to {len(train_df)} (seed {seed})")
+    return train_df, val_df, test_df
 
 
 def candidate_dir(out_dir, arm, lr):
@@ -806,7 +959,7 @@ def run_single(bender_csv, out_dir, arm, seed, mode, lr=None, device_str=None,
     os.makedirs(dest, exist_ok=True)
 
     device, ood, non_ood, tokenizer, cache_for = setup(bender_csv, [arm], device_str, split)
-    train_df, val_df, test_df = make_splits(non_ood, seed=seed)
+    train_df, val_df, test_df = split_data(non_ood, seed)
     splits = [("bender_test", test_df), ("ood_viruses", ood)]
 
     predict_fn, vl = train_arm(arm, train_df, val_df, tokenizer, device,
@@ -827,7 +980,7 @@ def run(bender_csv, out_dir, arms, seeds, device_str=None, epochs=None,
     # ── first seed: pick each arm's backbone LR on validation loss ───
     # The winning model on this seed is kept and evaluated, not retrained.
     sweep_seed = seeds[0]
-    train_df, val_df, test_df = make_splits(non_ood, seed=sweep_seed)
+    train_df, val_df, test_df = split_data(non_ood, sweep_seed)
     splits = [("bender_test", test_df), ("ood_viruses", ood)]
     chosen, sweep_rows = {}, []
     for arm in arms:
@@ -863,7 +1016,7 @@ def run(bender_csv, out_dir, arms, seeds, device_str=None, epochs=None,
 
     # ── remaining seeds at the selected LR ───────────────────────────
     for seed in seeds[1:]:
-        train_df, val_df, test_df = make_splits(non_ood, seed=seed)
+        train_df, val_df, test_df = split_data(non_ood, seed)
         splits = [("bender_test", test_df), ("ood_viruses", ood)]
         for arm in arms:
             predict_fn, _ = train_arm(arm, train_df, val_df, tokenizer, device,
@@ -994,7 +1147,7 @@ if __name__ == "__main__":
     p.add_argument("--arms", nargs="+", default=list(ARMS), choices=list(ARMS))
     p.add_argument("--seeds", nargs="+", type=int, default=[42, 67, 93])
     p.add_argument("--split", choices=["cluster", "random"], default="cluster",
-                   help="cluster: cluster-aware split; random: run_deep_geohead.py split")
+                   help="cluster: idp_esm.py split; random: run_deep_geohead.py split")
     p.add_argument("--epochs", type=int, default=None,
                    help=f"Max epochs for every arm (default {EPOCHS} for A/B, "
                         f"{DEEP_EPOCHS} for C)")
@@ -1010,13 +1163,21 @@ if __name__ == "__main__":
     p.add_argument("--mode", choices=["all", "candidate", "seed"], default="all",
                    help="all: every arm/seed in one process; candidate/seed: "
                         "one run per job (one arm, one seed)")
-    p.add_argument("--target_set", choices=["geometric", "network"], default="geometric",
-                   help="geometric: rg, ree, nu, delta, a0; network: contact-network descriptors")
+    p.add_argument("--target_set", choices=["geometric", "network", "atlas"], default="geometric",
+                   help="geometric: rg, ree, nu, delta, a0; network: contact-network descriptors; "
+                        "atlas: log_rmsf, rg_nm, helix/strand/coil fractions (ATLAS CSV)")
+    p.add_argument("--subsample_train", type=int, default=None, metavar="N",
+                   help="Keep N training sequences per seed (data-size control)")
     p.add_argument("--list_lrs", metavar="ARM", choices=list(ARMS),
                    help="Print the arm's candidate backbone LRs (none if frozen) and exit")
+    p.add_argument("--extra_eval", nargs="*", default=[], metavar="CSV",
+                   help="Extra prediction-only sets (sequence, kingdom); writes "
+                        "preds_<arm>_s<seed>_<csv name>.csv, e.g. saxs_eval_63.csv")
     a = p.parse_args()
     SEQDANCE_CKPT = a.seqdance
     use_target_set(a.target_set)
+    EXTRA_EVAL[:] = [load_extra(f) for f in a.extra_eval]
+    SUBSAMPLE_TRAIN = a.subsample_train
 
     if a.list_lrs:
         print(" ".join(f"{lr:g}" for lr in ARMS[a.list_lrs]["backbone_lrs"]

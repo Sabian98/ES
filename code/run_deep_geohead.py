@@ -10,8 +10,8 @@ to KESTREL, or whether the bottleneck is in the frozen representations.
 
 Usage:
     python run_deep_geohead.py \
-        --bender ../data/BENDER_BIO.csv \
-        --out    deep_probe_results/ \
+        --bender '/path/to/BENDER_BIO/BENDER_BIO.csv' \
+        --out    '/path/to/ES_results/IDP ESM/deep_probe_results/' \
         --seeds  42 67 93 --device mps
 """
 
@@ -29,7 +29,7 @@ from tqdm import tqdm
 from transformers import AutoTokenizer, AutoModel
 
 # ─────────────────────────────────────────────
-# CONSTANTS  (match idp_esm2_virus.py exactly)
+# CONSTANTS  (match idp_esm.py exactly)
 # ─────────────────────────────────────────────
 BENDER_TARGETS = ["rg", "ree", "nu", "delta", "A0"]
 ESM2_8M = {

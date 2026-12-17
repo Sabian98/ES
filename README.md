@@ -153,6 +153,32 @@ default `data/BENDER_BIO.csv`) and is skipped without it.
 | Appendix J (paired comparisons) | `results/paired_bootstrap/` | `make_paired_table.py` |
 | Appendix L (KSG and MINE) | `results/probe_analyses/mi_summary.csv`, `mi_estimates.csv` | `code/mi_estimates.py` |
 
+## Extended analyses (journal version)
+
+The journal version of the paper adds analyses beyond the conference submission. These are a benchmark against
+SAXS data for disordered constructs, a composition-exact shuffle test, a folded-protein control on ATLAS, label-budget
+and pooling controls, decoding of charge and charge patterning, a log-likelihood check against deep mutational
+scans, and a comparison with BioEmu. The scripts are in `code/` and `figures_journal/`. The updated training scripts
+in `code/` keep the commands above working and add the arms, evaluation sets and outputs these analyses need.
+
+| Step | Script | What it does |
+|---|---|---|
+| Evaluation sets | `code/make_saxs_eval.py` | SAXS benchmark sequences and Rg for `--extra_eval` |
+| | `code/make_shuffle_eval.py` | composition-preserving shuffles of BENDER proteins for `--extra_eval` |
+| | `code/make_recharged_bender.py` | BENDER-format table with Mpipi-Recharged labels |
+| | `code/make_atlas_bender.py` | BENDER-format table for the ATLAS folded proteins |
+| Runs | `code/run_local_*.sh` | local queues on Apple silicon (shuffles, ATLAS, label budget, learning curve, pooling, probe analyses) |
+| Scores | `code/score_saxs.py`, `code/score_shuffles.py`, `code/score_dms_fitness.py` | error against SAXS, change in the scaling exponent under shuffling, log-likelihood against fitness |
+| Probe analyses | `code/kappa_decoding_preds.py`, `code/charge_from_logp.py` | per-sequence decoding of patterning, charge descriptors from log-likelihood |
+| Figures and tables | `figures_journal/make_figures.py`, `make_si_figures.py` | main figures 1 to 6 and supporting figures S1 to S5 |
+| | `figures_journal/make_si_tables.py`, `make_tableS_reference.py` | supporting tables S1 to S11 |
+| | `figures_journal/make_toc_e.py` | table-of-contents graphic |
+
+Scripts that read the authors' storage carry path constants such as `/path/to/ES_results`, `/path/to/BENDER_BIO`
+and `/path/to/saxs_benchmark` near the top, and these need editing before a run. The BENDER table, the
+Mpipi-Recharged label table, the SAXS benchmark and the result files for these analyses are not included in this
+repository yet.
+
 ## Licence
 
 MIT (see `LICENSE`). SeqDance, GeoGraph, ProtT5 and IDP-ESM2 are distributed under their own

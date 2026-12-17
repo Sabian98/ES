@@ -6,7 +6,7 @@ split for fitting, viral sequences as OOD test).
 
 1. log p baseline — tests assumption A1b (I(T_PLM; Y | F) ≈ 0).
    Per-sequence MLM pseudo-log-likelihood under IDP-ESM2-8M. Unlike
-   a random-mask perplexity (5 random 15% masks), residues are masked in
+   compute_esm2_perplexity.py (5 random 15% masks), residues are masked in
    7 strided passes (every 7th residue, ~14% per pass), so each residue is
    masked exactly once and the estimate has no sampling noise — noise would
    bias the baseline against A1b. log p = −Σ CE, mean_nll = −log p / L.
@@ -26,7 +26,7 @@ split for fitting, viral sequences as OOD test).
    κ or SCD, so it separates "encodes composition" from "encodes patterning".
 
 Usage:
-    python local_probes.py --bender ../data/BENDER_BIO.csv --out local_probe_results/ \
+    python local_probes.py --bender BENDER_BIO.csv --out local_probe_results/ \
         --seeds 42 67 93 [--check_ppl perplexity_results_8M.csv]
 """
 
@@ -232,12 +232,17 @@ def run(bender_csv, out_dir, seeds, split="cluster", device_str=None,
         for rep in ["IDP-ESM2-8M", "random-init", "composition"]:
             X = {k: mat(rep, d) for k, d in parts.items()}
             for f in CHARGE_FEATURES:
-                y = {k: d[f].values for k, d in parts.items()}
-                m = fit_ridge(X["train"], y["train"], X["val"], y["val"])
-                p_ood = m.predict(X["ood"])
+                # kappa is undefined for sequences without both charge types (NaN in the
+                # 10,282 release); fit and score each feature on the rows where it is defined
+                ok = {k: np.isfinite(d[f].values) for k, d in parts.items()}
+                Xf = {k: X[k][ok[k]] for k in parts}
+                y = {k: d[f].values[ok[k]] for k, d in parts.items()}
+                m = fit_ridge(Xf["train"], y["train"], Xf["val"], y["val"])
+                p_ood = m.predict(Xf["ood"])
                 probe_rows.append({
                     "seed": seed, "representation": rep, "feature": f,
-                    "r2_test": r2_score(y["test"], m.predict(X["test"])),
+                    "n_ood": int(ok["ood"].sum()),
+                    "r2_test": r2_score(y["test"], m.predict(Xf["test"])),
                     "r2_ood":  r2_score(y["ood"], p_ood),
                     "spearman_ood": spearmanr(y["ood"], p_ood).statistic})
             print(f"  seed {seed}: charge decoding — {rep} done")
@@ -284,6 +289,6 @@ if __name__ == "__main__":
     p.add_argument("--split", choices=["cluster", "random"], default="cluster")
     p.add_argument("--device", default=None)
     p.add_argument("--check_ppl", default=None,
-                   help="optional CSV with sequence and ppl_8M columns (random-mask perplexity), to validate log p")
+                   help="perplexity_results_8M.csv from the paper, to validate log p")
     a = p.parse_args()
     run(a.bender, a.out, a.seeds, a.split, a.device, a.check_ppl)

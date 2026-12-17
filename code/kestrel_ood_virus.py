@@ -648,11 +648,11 @@ if __name__ == "__main__":
 #
 # Step 2 — train:
 #
-#   python kestrel_ood_virus.py --data merged.csv --out kestrel_output/
+#   python kestrel.py --data merged.csv --out kestrel_output/
 #
 # Step 3 — inference on new sequences (with kingdom label):
 #
-#   from kestrel_ood_virus import KESTREL, load_kingdom_vocab
+#   from kestrel import KESTREL, load_kingdom_vocab
 #   import torch, pandas as pd
 #
 #   vocab = load_kingdom_vocab("kestrel_output/kingdom_vocab.txt")
