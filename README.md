@@ -174,10 +174,18 @@ in `code/` keep the commands above working and add the arms, evaluation sets and
 | | `figures_journal/make_si_tables.py`, `make_tableS_reference.py` | supporting tables S1 to S11 |
 | | `figures_journal/make_toc_e.py` | table-of-contents graphic |
 
-Scripts that read the authors' storage carry path constants such as `/path/to/ES_results`, `/path/to/BENDER_BIO`
-and `/path/to/saxs_benchmark` near the top, and these need editing before a run. The BENDER table, the
-Mpipi-Recharged label table, the SAXS benchmark and the result files for these analyses are not included in this
-repository yet.
+Scripts in `code/` that read the authors' storage carry path constants such as `/path/to/ES_results`,
+`/path/to/BENDER_BIO` and `/path/to/saxs_benchmark` near the top, and these need editing before a run. The scripts in
+`figures_journal/` read `results_journal/` by default, and the environment variable `ES_RESULTS` points them to another copy.
+
+`results_journal/` holds the result files of the journal version in the layout the figure scripts expect. It has the R²
+of every arm, seed and split (`all_results.csv`, `results_*.csv`), the per-sequence predictions on the held-out viral
+sequences, the SAXS benchmark and the shuffle set (`preds_*_ood_viruses.csv`, `preds_*_saxs_eval_63.csv`,
+`preds_*_shuffle_eval.csv`), the SAXS benchmark table (`saxs_eval_63.csv`), the shuffle set with its scores
+(`shuffle_test/`), the probe analyses, the ProteinGym scores, the ATLAS table, the BioEmu radii of gyration and the source
+data of the figures. The BENDER table, the Mpipi-Recharged label table and the predictions on the BENDER test splits
+(`preds_*_bender_test.csv`) are not included. `figures_journal/make_tableS_reference.py` runs from this repository alone,
+and the other figure and table scripts also need those files.
 
 ## Licence
 

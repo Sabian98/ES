@@ -11,7 +11,7 @@ import os
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-N = "/path/to/ES_results/"
+N = os.environ.get("ES_RESULTS", os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "results_journal")) + "/"
 T = ["rg", "ree", "delta", "nu", "a0"]
 CFG = [("IDP-ESM2-8M", "E_frozen_shallow", "C_frozen_deep"), ("IDP-ESM2-150M", "O_idp150_shallow", "N_idp150_deep"),
        ("ProtT5-XL", "J_prott5_shallow", "I_prott5_deep"), ("SeqDance-35M", "H_seqdance_shallow", "G_seqdance_deep"),

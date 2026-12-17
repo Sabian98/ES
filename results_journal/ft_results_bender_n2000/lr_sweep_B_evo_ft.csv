@@ -1,0 +1,3 @@
+arm,backbone_lr,best_val_loss,chosen
+B_evo_ft,2e-05,0.06265341340317555,False
+B_evo_ft,5e-05,0.055255234152484366,True

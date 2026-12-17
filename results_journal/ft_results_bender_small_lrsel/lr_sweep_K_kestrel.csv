@@ -1,0 +1,5 @@
+arm,backbone_lr,best_val_loss,chosen
+K_kestrel,0.0002,0.25908621152242023,False
+K_kestrel,0.0005,0.25184981028238934,True
+K_kestrel,0.001,0.2556833227475484,False
+K_kestrel,0.002,0.2655280629793803,False

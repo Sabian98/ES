@@ -1,0 +1,3 @@
+arm,backbone_lr,best_val_loss,chosen
+A_scratch,0.0001,0.05058267980382062,False
+A_scratch,0.0003,0.04957833061838129,True

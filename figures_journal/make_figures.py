@@ -26,13 +26,14 @@ from matplotlib.patches import FancyBboxPatch
 from sklearn.metrics import r2_score
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-NAS = "/path/to/ES_results"
+# Inputs default to ../results_journal; set ES_RESULTS to read another copy of the result folders.
+NAS = os.environ.get("ES_RESULTS", os.path.join(HERE, os.pardir, "results_journal"))
 CAL = [f"{NAS}/ft_results_calvados_saxs", f"{NAS}/ft_results_calvados_extra"]
 RECH = [f"{NAS}/ft_results_recharged_saxs"]
 SHUF = f"{NAS}/shuffle_test"
 PROBE = f"{NAS}/probe_analyses_10282"
-SAXS = "/path/to/BENDER_BIO/saxs_eval_63.csv"
-BIOEMU = os.path.expanduser("/path/to/bioemu_rg_per_construct.csv")
+SAXS = os.environ.get("SAXS_EVAL", os.path.join(NAS, "saxs_eval_63.csv"))
+BIOEMU = os.environ.get("BIOEMU_RG", os.path.join(NAS, "BioEmu", "bioemu_rg_per_construct.csv"))
 SRC = f"{NAS}/ACS_figures_source_data"
 os.makedirs(SRC, exist_ok=True)
 
@@ -342,7 +343,9 @@ def schematic(ax, k):
 # ─────────────────────────── shared panel helpers ───────────────────────────
 
 ENS = os.path.join(HERE, "ensembles")
-BENDER = "/path/to/BENDER_BIO/BENDER_BIO.csv"
+# The BENDER tables are not redistributed here, so Figure 2e,f needs them from the BENDER release.
+BENDER = os.environ.get("BENDER_CSV", os.path.join(HERE, os.pardir, "data", "BENDER_BIO.csv"))
+BENDER_RECHARGED = os.environ.get("BENDER_RECHARGED_CSV", os.path.join(HERE, os.pardir, "data", "BENDER_BIO_recharged_keep_all.csv"))
 QCOL = {"K": "#7DB9E2", "R": "#7DB9E2", "D": "#E58A7E", "E": "#E58A7E"}    # charge colours, as in the renders
 
 
@@ -638,7 +641,7 @@ def fig2():
     pd.DataFrame(rows).to_csv(f"{SRC}/fig2d_error_by_length.csv", index=False)
 
     # (e, f) agreement between the two force fields on Rg and nu
-    bc = pd.read_csv(BENDER); br = pd.read_csv("/path/to/BENDER_BIO/BENDER_BIO_recharged_keep_all.csv")
+    bc = pd.read_csv(BENDER); br = pd.read_csv(BENDER_RECHARGED)
     mm = bc.merge(br, on="UniProt_ID", suffixes=("_c", "_r"))
     mm = mm[mm.sequence_c.str.len() <= 256]
     for x0, t, lim, lab in ((0.69, "rg", (0.8, 9.0), "R$_g$ (nm)"), (0.865, "nu", (0.2, 0.75), NU)):

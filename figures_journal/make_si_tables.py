@@ -11,7 +11,7 @@ import pandas as pd
 from sklearn.metrics import r2_score
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-N = "/path/to/ES_results/"
+N = os.environ.get("ES_RESULTS", os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "results_journal")) + "/"
 CAL = [N + "ft_results_calvados_saxs", N + "ft_results_calvados_extra"]
 SHUF = N + "shuffle_test/"
 T = ["rg", "ree", "delta", "nu", "a0"]
@@ -64,7 +64,7 @@ for lab, dirs, files, name in (("CALVADOS-2", CAL, AB, "tableS_r2_calvados"),
           "Model & " + HEAD, rows)
 
 # S3: SAXS per model (primary 51 constructs)
-s = pd.read_csv("/path/to/BENDER_BIO/saxs_eval_63.csv")
+s = pd.read_csv(os.environ.get("SAXS_EVAL", N + "saxs_eval_63.csv"))
 s = s[(s.set == "strict") & (s.n_res <= 256)].set_index("traj_id")
 st, nres = s.saxs_rg_nm, s.n_res
 nu_eff = lambda rg: np.log(rg / 0.1963) / np.log(nres)
@@ -73,7 +73,7 @@ for lab, col in (("CALVADOS-2 simulations", "cal_rg_nm"), ("Mpipi-Recharged simu
     p = s[col]
     rows.append(f"{lab} & {100*np.mean(np.abs(p-st)/st):.1f} & {np.corrcoef(st, p)[0,1]:.2f} & "
                 f"{np.corrcoef(nu_eff(st), nu_eff(p))[0,1]:.2f}")
-bio = pd.read_csv(os.path.expanduser("/path/to/bioemu_rg_per_construct.csv"))
+bio = pd.read_csv(os.environ.get("BIOEMU_RG", N + "BioEmu/bioemu_rg_per_construct.csv"))
 b = bio.set_index("traj_id").bioemu_rg_nm.reindex(st.index)
 rows.append(f"BioEmu ensembles & {100*np.mean(np.abs(b-st)/st):.1f} & {np.corrcoef(st, b)[0,1]:.2f} & "
             f"{np.corrcoef(nu_eff(st), nu_eff(b))[0,1]:.2f}")
